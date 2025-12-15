@@ -1,9 +1,7 @@
 from __future__ import annotations
-
 from typing import Any, Dict
 
-from supabase import Client, create_client
-
+from supabase import create_client
 from app.config import Settings, get_settings
 
 
@@ -12,9 +10,12 @@ class SupabaseDatabase:
         self.settings = settings or get_settings()
         url = self.settings.supabase_url
         key = self.settings.supabase_service_key or self.settings.supabase_anon_key
+
+
         if not url or not key:
             raise RuntimeError("Supabase credentials are not configured")
-        self.client: Client = create_client(url, key)
+
+        self.client = create_client(url, key)
 
     def table(self, name: str):
         return self.client.table(name)
@@ -29,7 +30,14 @@ class SupabaseDatabase:
 
     def select_one(self, table: str, eq: tuple[str, Any]):
         column, value = eq
-        resp = self.table(table).select("*").eq(column, value).limit(1).single().execute()
+        resp = (
+            self.table(table)
+            .select("*")
+            .eq(column, value)
+            .limit(1)
+            .single()
+            .execute()
+        )
         return resp.data
 
     def select(self, table: str, filters: dict[str, Any] | None = None):
@@ -42,5 +50,3 @@ class SupabaseDatabase:
 
 def get_db(settings: Settings | None = None) -> SupabaseDatabase:
     return SupabaseDatabase(settings=settings)
-
-

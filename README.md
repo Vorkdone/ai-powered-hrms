@@ -1,3 +1,81 @@
+# AI-Powered HRMS — Local README
+
+Quick start and dev notes for the WhatsApp-based HRMS demo.
+
+## Prerequisites
+- Python 3.11+ (recommended)
+- Create and activate a virtualenv (example below uses PowerShell)
+- Twilio account (WhatsApp sandbox or business number)
+- Supabase or PostgreSQL connection (optional for dry-run)
+
+## Recommended env vars (.env)
+Create a `.env` file in the project root with the following values:
+
+```
+APP_ENV=development
+LOG_LEVEL=INFO
+
+# Supabase
+SUPABASE_URL=https://your-supabase-url
+SUPABASE_ANON_KEY=your_anon_key
+SUPABASE_SERVICE_KEY=your_service_key
+
+# Twilio (use WhatsApp sandbox or business number)
+TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+TWILIO_AUTH_TOKEN=your_auth_token
+TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+
+# Optional
+OPENAI_API_KEY=sk-...
+MODEL=gpt-4o
+```
+
+## Run locally (PowerShell)
+Activate venv and run the app with Uvicorn:
+
+```powershell
+& ".venv/Scripts/Activate.ps1"
+$env:PYTHONPATH = "."
+uvicorn app.main:app --reload --port 8000
+```
+
+API will be available at `http://localhost:8000`.
+
+## Simulate WhatsApp message (dev)
+Use the `POST /simulate/whatsapp` endpoint to run the demo flow without Twilio. Replace the `from` phone with a teacher phone number present in your DB or use a test value.
+
+PowerShell example:
+```powershell
+curl -X POST http://localhost:8000/simulate/whatsapp -H "Content-Type: application/json" -d '{"from":"+919812345678","body":"I need leave on Dec 20 for fever"}'
+```
+
+Expected behavior:
+- The simulate route will call `LeaveService.process_incoming_message()`
+- If DB is configured, a leave row will be inserted and HOD notified via Twilio
+- If DB is not configured, calls may fail — use test phone values or configure `supabase` settings
+
+## Twilio webhook
+When ready to receive real WhatsApp messages from Twilio, configure Twilio's webhook URL to:
+
+```
+https://<your-host>/webhooks/twilio/whatsapp
+```
+
+Note: By default the app verifies Twilio signatures. For local testing you can set `TWILIO_SKIP_SIGNATURE=true` in `.env`.
+
+## Dry-run / Troubleshooting
+- To avoid DB writes during development, temporarily mock or stub `app.database.get_db` or run with a local SQLite shim.
+- Check logs for Twilio errors — `app/notifier.py` now logs Twilio failures.
+
+## Next steps
+- Implement RAG + agentic flows in `app/ai_agent.py` and introduce a RAG retriever service.
+- Add unit tests for `LeaveService` and `notifier`.
+
+---
+If you want, I can now:
+- add an env example file (`.env.example`)
+- add a small test that calls `/simulate/whatsapp` and asserts JSON shape
+- draft the system prompt for agent orchestration
 # AI-Powered HRMS (FastAPI + Supabase + Twilio WhatsApp)
 
 A lightweight backend to manage leave workflows, substitute allocation, and notifications via WhatsApp.
